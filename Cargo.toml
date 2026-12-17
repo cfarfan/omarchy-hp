@@ -1,0 +1,15 @@
+[package]
+name = "omarchy-hp"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+description = "Native HP laptop hardware daemon (hp-wmi thermal profiles, fan max, CPU boost/governor, AMD GPU DPM, x360 rotation/tablet mode, per-app Hyprland profiles) and Omarchy shell plugin"
+
+[dependencies]
+
+[profile.release]
+opt-level = "z"
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true
