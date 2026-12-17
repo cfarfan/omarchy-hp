@@ -52,6 +52,7 @@ BarWidget {
   property bool accelAvailable: false
   property bool autoRotate: false
   property int screenTransform: 0
+  property string tempUnit: "c"
   property var sysInfo: ({})
 
   function close() {
@@ -61,6 +62,14 @@ BarWidget {
 
   function sanitize(text) {
     return String(text || "").replace(/[<>]/g, "")
+  }
+
+  function formatTemp(celsius) {
+    var c = Number(celsius)
+    if (root.tempUnit === "f") {
+      return Commons.I18n.formatNumber(Math.round(c * 9 / 5 + 32)) + "°F"
+    }
+    return Commons.I18n.formatNumber(Math.round(c)) + "°C"
   }
 
   function perfLabel(mode) {
@@ -100,6 +109,9 @@ BarWidget {
       if (!parsed || !parsed.status) return
       var st = parsed.status
       root.daemonOnline = true
+      if (st.temp_unit === "f" || st.temp_unit === "c") {
+        root.tempUnit = String(st.temp_unit)
+      }
       if (st.popup_seq !== null && st.popup_seq !== undefined) {
         var seq = Number(st.popup_seq)
         if (root.lastPopupSeq >= 0 && seq !== root.lastPopupSeq) {
@@ -205,7 +217,7 @@ BarWidget {
     if (!root.daemonOnline) return "\u{F0322}"
     var suffix = root.fanMax ? "!" : ""
     if (root.cpuTemp >= 0) {
-      return "\u{F0322} " + root.perfShort + suffix + " " + Commons.I18n.formatNumber(root.cpuTemp) + "°"
+      return "\u{F0322} " + root.perfShort + suffix + " " + root.formatTemp(root.cpuTemp)
     }
     return "\u{F0322} " + root.perfShort + suffix
   }
@@ -307,8 +319,8 @@ BarWidget {
             textFormat: Text.PlainText
             text: {
               var parts = []
-              if (root.cpuTemp >= 0) parts.push("CPU " + Commons.I18n.formatNumber(root.cpuTemp) + "°")
-              if (root.gpuTemp >= 0) parts.push("GPU " + Commons.I18n.formatNumber(root.gpuTemp) + "°")
+              if (root.cpuTemp >= 0) parts.push("CPU " + root.formatTemp(root.cpuTemp))
+              if (root.gpuTemp >= 0) parts.push("GPU " + root.formatTemp(root.gpuTemp))
               return parts.join(" · ")
             }
             color: Commons.Color.popups.text
@@ -403,7 +415,7 @@ BarWidget {
                   parts.push("FAN " + (root.fanMax ? strings.t("value.max") : strings.t("value.auto")))
                 }
                 if (root.nvmeTemp >= 0) {
-                  parts.push("NVMe " + Commons.I18n.formatNumber(root.nvmeTemp) + "°")
+                  parts.push("NVMe " + root.formatTemp(root.nvmeTemp))
                 }
                 if (root.batteryPct >= 0) {
                   var acTag = root.acOnline ? " AC" : ""
@@ -1153,9 +1165,9 @@ BarWidget {
                 textFormat: Text.PlainText
                 text: {
                   var s = []
-                  if (root.cpuTemp >= 0) s.push("CPU " + Commons.I18n.formatNumber(root.cpuTemp) + "°")
-                  if (root.gpuTemp >= 0) s.push("GPU " + Commons.I18n.formatNumber(root.gpuTemp) + "°")
-                  if (root.nvmeTemp >= 0) s.push("SSD " + Commons.I18n.formatNumber(root.nvmeTemp) + "°")
+                  if (root.cpuTemp >= 0) s.push("CPU " + root.formatTemp(root.cpuTemp))
+                  if (root.gpuTemp >= 0) s.push("GPU " + root.formatTemp(root.gpuTemp))
+                  if (root.nvmeTemp >= 0) s.push("SSD " + root.formatTemp(root.nvmeTemp))
                   return s.join(" · ")
                 }
                 color: Commons.Color.popups.text
@@ -1171,6 +1183,64 @@ BarWidget {
           visible: root.daemonOnline && root.activeTab === 3
           width: parent.width
           spacing: Style.space(5)
+
+          // Temp Unit selector: °C | °F
+          Row {
+            width: parent.width
+            spacing: column.colGap
+
+            Text {
+              width: column.labelWidth
+              anchors.verticalCenter: parent.verticalCenter
+              textFormat: Text.PlainText
+              text: strings.t("label.tempUnit")
+              color: Commons.Color.popups.text
+              opacity: 0.82
+              font.family: Style.font.family
+              font.pixelSize: Style.font.caption
+            }
+
+            Row {
+              width: column.controlWidth
+              spacing: Style.space(4)
+
+              Repeater {
+                model: [
+                  { id: "c", label: "°C" },
+                  { id: "f", label: "°F" }
+                ]
+
+                Rectangle {
+                  required property var modelData
+                  readonly property bool isSel: root.tempUnit === modelData.id
+                  width: (column.controlWidth - Style.space(4)) / 2
+                  height: Style.space(22)
+                  radius: Style.cornerRadius
+                  color: isSel ? column.activeTabFill : (tuMa.containsMouse ? column.hoverFill : "transparent")
+                  border.width: 1
+                  border.color: isSel ? Commons.Color.accent : column.subtleBorder
+
+                  Text {
+                    anchors.centerIn: parent
+                    textFormat: Text.PlainText
+                    text: modelData.label
+                    color: Commons.Color.popups.text
+                    font.family: Style.font.family
+                    font.pixelSize: Style.font.caption
+                    font.bold: parent.isSel
+                  }
+
+                  MouseArea {
+                    id: tuMa
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.runAction(["set-temp-unit", modelData.id])
+                  }
+                }
+              }
+            }
+          }
 
           readonly property var infoRows: {
             var s = root.sysInfo || ({})

@@ -14,6 +14,7 @@ pub struct ProfileSettings {
     pub charge_limit: Option<u8>,
     pub kbd_brightness: Option<u8>,
     pub auto_rotate: Option<bool>,
+    pub temp_unit: Option<String>,
 }
 
 impl ProfileSettings {
@@ -33,6 +34,7 @@ impl ProfileSettings {
             charge_limit: overlay.charge_limit.or(self.charge_limit),
             kbd_brightness: overlay.kbd_brightness.or(self.kbd_brightness),
             auto_rotate: overlay.auto_rotate.or(self.auto_rotate),
+            temp_unit: overlay.temp_unit.clone().or_else(|| self.temp_unit.clone()),
         }
     }
 }
@@ -245,6 +247,7 @@ fn apply_kv(s: &mut ProfileSettings, key: &str, val: &str) {
         "charge_limit" => s.charge_limit = val.parse().ok(),
         "kbd_brightness" => s.kbd_brightness = val.parse().ok(),
         "auto_rotate" => s.auto_rotate = parse_bool(val),
+        "temp_unit" => s.temp_unit = Some(val.to_ascii_lowercase()),
         _ => {}
     }
 }
@@ -273,6 +276,9 @@ fn write_settings_toml(out: &mut String, s: &ProfileSettings) {
     }
     if let Some(v) = s.auto_rotate {
         out.push_str(&format!("auto_rotate = {v}\n"));
+    }
+    if let Some(v) = &s.temp_unit {
+        out.push_str(&format!("temp_unit = {}\n", quote(v)));
     }
 }
 

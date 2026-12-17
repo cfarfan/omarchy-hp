@@ -36,6 +36,7 @@ pub enum IpcRequest {
     CreateProfile { name: String, class_regex: String },
     RenameProfile { old_name: String, new_name: String },
     DeleteProfile { name: String },
+    SetTempUnit { unit: String },
 }
 
 impl IpcRequest {
@@ -92,6 +93,9 @@ impl IpcRequest {
                 r#"{{"cmd":"delete_profile","name":{}}}"#,
                 json::escape_str(name)
             ),
+            Self::SetTempUnit { unit } => {
+                format!(r#"{{"cmd":"set_temp_unit","unit":{}}}"#, json::escape_str(unit))
+            }
         }
     }
 
@@ -148,6 +152,9 @@ impl IpcRequest {
             "delete_profile" => Ok(Self::DeleteProfile {
                 name: json::get_str(s, "name").ok_or("Missing name")?,
             }),
+            "set_temp_unit" => Ok(Self::SetTempUnit {
+                unit: json::get_str(s, "unit").ok_or("Missing unit")?,
+            }),
             other => Err(format!("Unknown cmd '{other}'")),
         }
     }
@@ -156,6 +163,7 @@ impl IpcRequest {
 #[derive(Debug, Clone)]
 pub struct DaemonStatus {
     pub popup_seq: u64,
+    pub temp_unit: String,
     pub active_profile: String,
     pub manual_profile: bool,
     pub active_window_class: String,
@@ -189,7 +197,7 @@ impl DaemonStatus {
 
         format!(
             concat!(
-                r#"{{"popup_seq":{},"active_profile":{},"manual_profile":{},"active_window_class":{},"profiles":[{}],"open_windows":[{}],"#,
+                r#"{{"popup_seq":{},"temp_unit":{},"active_profile":{},"manual_profile":{},"active_window_class":{},"profiles":[{}],"open_windows":[{}],"#,
                 r#""product_name":{},"platform_profile":{},"platform_choices":[{}],"#,
                 r#""fan_max_available":{},"fan_max":{},"cpu_fan_rpm":{},"gpu_fan_rpm":{},"#,
                 r#""cpu_boost":{},"cpu_governor":{},"cpu_governors":[{}],"gpu_dpm":{},"#,
@@ -199,6 +207,7 @@ impl DaemonStatus {
                 r#""tablet_mode":{},"accel_available":{},"auto_rotate":{},"screen_transform":{},"sysinfo":{}}}"#
             ),
             self.popup_seq,
+            json::escape_str(&self.temp_unit),
             json::escape_str(&self.active_profile),
             self.manual_profile,
             json::escape_str(&self.active_window_class),

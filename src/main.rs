@@ -69,8 +69,17 @@ impl DaemonState {
     }
 
     fn status(&self) -> DaemonStatus {
+        let temp_unit = self
+            .config
+            .default
+            .temp_unit
+            .as_deref()
+            .filter(|u| *u == "f")
+            .unwrap_or("c")
+            .to_string();
         DaemonStatus {
             popup_seq: self.popup_seq,
+            temp_unit,
             active_profile: self.active_profile.clone(),
             manual_profile: self.manual_profile.is_some(),
             active_window_class: self.active_window_class.clone(),
@@ -465,6 +474,23 @@ impl DaemonState {
                     }
                 }
             }
+            IpcRequest::SetTempUnit { unit } => {
+                let norm = match unit.trim().to_ascii_lowercase().as_str() {
+                    "f" | "fahrenheit" => "f",
+                    "c" | "celsius" => "c",
+                    other => {
+                        return IpcResponse {
+                            ok: false,
+                            error: Some(format!("Unknown temp unit '{other}' (use c or f)")),
+                            status: None,
+                        };
+                    }
+                };
+                self.config.default.temp_unit = Some(norm.to_string());
+                let _ = self.config.save();
+                changed = true;
+                Ok(())
+            }
         };
 
         if changed {
@@ -699,6 +725,9 @@ fn main() {
         },
         "delete-profile" => IpcRequest::DeleteProfile {
             name: pos_args.get(1).cloned().unwrap_or_default(),
+        },
+        "set-temp-unit" => IpcRequest::SetTempUnit {
+            unit: pos_args.get(1).cloned().unwrap_or_else(|| "c".into()),
         },
         "-h" | "--help" | "help" => {
             print_usage();

@@ -50,5 +50,6 @@
   "info.batteryHealth": "Bat Health",
   "info.powerDraw": "Power Draw",
   "info.network": "Network",
-  "info.ipLink": "IP / Link"
+  "info.ipLink": "IP / Link",
+  "label.tempUnit": "Temp Unit"
 }
