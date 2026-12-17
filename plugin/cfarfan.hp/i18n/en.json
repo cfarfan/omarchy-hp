@@ -48,5 +48,7 @@
   "info.bios": "BIOS",
   "info.kernel": "Kernel",
   "info.batteryHealth": "Bat Health",
-  "info.powerDraw": "Power Draw"
+  "info.powerDraw": "Power Draw",
+  "info.network": "Network",
+  "info.ipLink": "IP / Link"
 }
