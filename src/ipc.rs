@@ -7,6 +7,7 @@ use std::path::PathBuf;
 
 use crate::json;
 use crate::sysfs::HardwareSnapshot;
+use crate::sysinfo::SystemInfo;
 
 pub fn socket_path() -> PathBuf {
     let runtime = env::var("XDG_RUNTIME_DIR").unwrap_or_else(|_| "/tmp".into());
@@ -162,6 +163,7 @@ pub struct DaemonStatus {
     pub open_windows: Vec<String>,
     pub auto_rotate: bool,
     pub hw: HardwareSnapshot,
+    pub sysinfo: SystemInfo,
 }
 
 impl DaemonStatus {
@@ -194,7 +196,7 @@ impl DaemonStatus {
                 r#""battery_pct":{},"battery_status":{},"battery_health_pct":{},"ac_online":{},"charge_limit":{},"#,
                 r#""kbd_brightness":{},"kbd_max_brightness":{},"#,
                 r#""cpu_temp_c":{},"gpu_temp_c":{},"nvme_temp_c":{},"#,
-                r#""tablet_mode":{},"accel_available":{},"auto_rotate":{},"screen_transform":{}}}"#
+                r#""tablet_mode":{},"accel_available":{},"auto_rotate":{},"screen_transform":{},"sysinfo":{}}}"#
             ),
             self.popup_seq,
             json::escape_str(&self.active_profile),
@@ -227,6 +229,7 @@ impl DaemonStatus {
             self.hw.accel_available,
             self.auto_rotate,
             self.hw.screen_transform,
+            self.sysinfo.to_json(),
         )
     }
 }

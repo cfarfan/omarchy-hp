@@ -6,6 +6,7 @@
   "tab.power": "Power",
   "tab.tuning": "Tuning",
   "tab.device": "Device",
+  "tab.info": "Info",
   "label.profile": "Profile",
   "label.thermal": "Thermal",
   "label.fanMode": "Fan Mode",
@@ -35,5 +36,17 @@
   "profiles.title": "Profiles",
   "profiles.new": "+ New",
   "profiles.openApps": "Quick Add from Open App",
-  "editor.back": "← Back"
+  "editor.back": "← Back",
+  "info.cpu": "CPU",
+  "info.cores": "Cores",
+  "info.clock": "Clock",
+  "info.governor": "Governor",
+  "info.memory": "Memory",
+  "info.gpu": "GPU",
+  "info.vram": "VRAM",
+  "info.board": "Board",
+  "info.bios": "BIOS",
+  "info.kernel": "Kernel",
+  "info.batteryHealth": "Bat Health",
+  "info.powerDraw": "Power Draw"
 }

@@ -13,7 +13,7 @@ BarWidget {
 
   property bool popupOpen: false
   property int lastPopupSeq: -1
-  property int activeTab: 0 // 0=Power, 1=Tuning, 2=Device
+  property int activeTab: 0 // 0=Power, 1=Tuning, 2=Device, 3=Info
   property bool managingProfiles: false
 
   property bool daemonOnline: false
@@ -52,6 +52,7 @@ BarWidget {
   property bool accelAvailable: false
   property bool autoRotate: false
   property int screenTransform: 0
+  property var sysInfo: ({})
 
   function close() {
     popupOpen = false
@@ -144,6 +145,9 @@ BarWidget {
       root.accelAvailable = !!st.accel_available
       root.autoRotate = !!st.auto_rotate
       root.screenTransform = (st.screen_transform !== null && st.screen_transform !== undefined) ? Number(st.screen_transform) : 0
+      if (st.sysinfo) {
+        root.sysInfo = st.sysinfo
+      }
     } catch (e) {
       // Ignore transient parse errors
     }
@@ -328,7 +332,7 @@ BarWidget {
           font.pixelSize: Style.font.body
         }
 
-        // 3 Tabs: Power | Tuning | Device
+        // 4 Tabs: Power | Tuning | Device | Info
         Row {
           visible: root.daemonOnline
           width: parent.width
@@ -338,13 +342,14 @@ BarWidget {
             model: [
               strings.t("tab.power"),
               strings.t("tab.tuning"),
-              strings.t("tab.device")
+              strings.t("tab.device"),
+              strings.t("tab.info")
             ]
 
             Rectangle {
               required property int index
               required property string modelData
-              width: (parent.width - Style.space(8)) / 3
+              width: (parent.width - Style.space(12)) / 4
               height: Style.space(25)
               radius: Style.cornerRadius
               color: root.activeTab === index ? column.activeTabFill : (tabMa.containsMouse ? column.hoverFill : "transparent")
@@ -1156,6 +1161,108 @@ BarWidget {
                 color: Commons.Color.popups.text
                 font.family: Style.font.family
                 font.pixelSize: Style.font.caption
+              }
+            }
+          }
+        }
+
+        // ==================== TAB 3: INFO (CPU-Z STYLE) ====================
+        Column {
+          visible: root.daemonOnline && root.activeTab === 3
+          width: parent.width
+          spacing: Style.space(5)
+
+          readonly property var infoRows: {
+            var s = root.sysInfo || ({})
+            var rows = []
+            if (s.cpu_model) rows.push({ label: strings.t("info.cpu"), value: String(s.cpu_model) })
+            if (s.cpu_cores && s.cpu_threads) {
+              rows.push({
+                label: strings.t("info.cores"),
+                value: Commons.I18n.formatNumber(Number(s.cpu_cores)) + "C / " + Commons.I18n.formatNumber(Number(s.cpu_threads)) + "T"
+              })
+            }
+            if (s.cpu_freq_mhz) {
+              var curGhz = Commons.I18n.formatNumber(Number(s.cpu_freq_mhz) / 1000.0, 2)
+              var maxStr = s.cpu_max_mhz ? (" / " + Commons.I18n.formatNumber(Number(s.cpu_max_mhz) / 1000.0, 2) + " GHz") : " GHz"
+              rows.push({ label: strings.t("info.clock"), value: curGhz + maxStr })
+            }
+            if (s.cpu_governor) rows.push({ label: strings.t("info.governor"), value: String(s.cpu_governor) })
+            if (s.mem_total_mb) {
+              var usedGb = Commons.I18n.formatNumber(Number(s.mem_used_mb || 0) / 1024.0, 1)
+              var totGb = Commons.I18n.formatNumber(Number(s.mem_total_mb) / 1024.0, 1)
+              rows.push({ label: strings.t("info.memory"), value: usedGb + " / " + totGb + " GB" })
+            }
+            if (s.gpu_name) {
+              var gpuStr = String(s.gpu_name)
+              if (s.gpu_clock_mhz) gpuStr += " · " + Commons.I18n.formatNumber(Number(s.gpu_clock_mhz)) + " MHz"
+              rows.push({ label: strings.t("info.gpu"), value: gpuStr })
+            }
+            if (s.gpu_vram_total_mb) {
+              var vu = Commons.I18n.formatNumber(Number(s.gpu_vram_used_mb || 0))
+              var vt = Commons.I18n.formatNumber(Number(s.gpu_vram_total_mb))
+              rows.push({ label: strings.t("info.vram"), value: vu + " / " + vt + " MB" })
+            }
+            if (s.board_name) rows.push({ label: strings.t("info.board"), value: String(s.board_name) })
+            if (s.bios_version) {
+              var biosStr = String(s.bios_version)
+              if (s.bios_date) biosStr += " (" + String(s.bios_date) + ")"
+              rows.push({ label: strings.t("info.bios"), value: biosStr })
+            }
+            if (s.kernel) rows.push({ label: strings.t("info.kernel"), value: String(s.kernel) })
+            if (s.bat_health_pct !== null && s.bat_health_pct !== undefined) {
+              var bh = Commons.I18n.formatNumber(Number(s.bat_health_pct)) + "%"
+              if (s.bat_cycles) bh += " · " + Commons.I18n.formatNumber(Number(s.bat_cycles)) + " cycles"
+              rows.push({ label: strings.t("info.batteryHealth"), value: bh })
+            }
+            if (s.bat_power_mw !== null && s.bat_power_mw !== undefined && Number(s.bat_power_mw) > 0) {
+              rows.push({
+                label: strings.t("info.powerDraw"),
+                value: Commons.I18n.formatNumber(Number(s.bat_power_mw) / 1000.0, 1) + " W"
+              })
+            }
+            return rows
+          }
+
+          Repeater {
+            model: parent.infoRows
+
+            Rectangle {
+              required property var modelData
+              width: parent.width
+              height: Style.space(22)
+              radius: Style.space(4)
+              color: Qt.rgba(Commons.Color.popups.text.r, Commons.Color.popups.text.g, Commons.Color.popups.text.b, 0.05)
+
+              Row {
+                anchors.fill: parent
+                anchors.leftMargin: Style.space(8)
+                anchors.rightMargin: Style.space(8)
+                spacing: Style.space(8)
+
+                Text {
+                  width: Math.round(parent.width * 0.30)
+                  anchors.verticalCenter: parent.verticalCenter
+                  textFormat: Text.PlainText
+                  text: modelData.label
+                  color: Commons.Color.popups.text
+                  opacity: 0.72
+                  font.family: Style.font.family
+                  font.pixelSize: Style.font.caption
+                }
+
+                Text {
+                  width: Math.round(parent.width * 0.70) - Style.space(8)
+                  anchors.verticalCenter: parent.verticalCenter
+                  horizontalAlignment: Text.AlignRight
+                  elide: Text.ElideRight
+                  textFormat: Text.PlainText
+                  text: modelData.value
+                  color: Commons.Color.popups.text
+                  font.family: Style.font.family
+                  font.pixelSize: Style.font.caption
+                  font.bold: true
+                }
               }
             }
           }

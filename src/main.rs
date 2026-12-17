@@ -3,6 +3,7 @@ mod hyprland;
 mod ipc;
 mod json;
 mod sysfs;
+mod sysinfo;
 
 use std::env;
 use std::fs;
@@ -18,6 +19,7 @@ use ipc::{
     DaemonStatus, IpcRequest, IpcResponse, run_watch_client, send_request_raw, socket_path,
 };
 use sysfs::HardwareSnapshot;
+use sysinfo::SystemInfo;
 
 struct DaemonState {
     config: AppConfig,
@@ -28,6 +30,7 @@ struct DaemonState {
     auto_rotate: bool,
     screen_transform: u8,
     hw: HardwareSnapshot,
+    sysinfo: SystemInfo,
     watchers: Vec<UnixStream>,
     last_sensor_poll: Instant,
 }
@@ -37,6 +40,7 @@ impl DaemonState {
         let auto_rotate = config.default.auto_rotate.unwrap_or(false);
         let screen_transform = hyprland::get_monitor_transform().unwrap_or(0);
         let hw = sysfs::read_hardware_snapshot(screen_transform);
+        let sysinfo = sysinfo::collect(true);
 
         let mut st = Self {
             config,
@@ -47,6 +51,7 @@ impl DaemonState {
             auto_rotate,
             screen_transform,
             hw,
+            sysinfo,
             watchers: Vec::new(),
             last_sensor_poll: Instant::now(),
         };
@@ -59,6 +64,7 @@ impl DaemonState {
             self.screen_transform = t;
         }
         self.hw = sysfs::read_hardware_snapshot(self.screen_transform);
+        self.sysinfo = sysinfo::collect(true);
         self.last_sensor_poll = Instant::now();
     }
 
@@ -72,6 +78,7 @@ impl DaemonState {
             open_windows: hyprland::list_open_window_classes(),
             auto_rotate: self.auto_rotate,
             hw: self.hw.clone(),
+            sysinfo: self.sysinfo.clone(),
         }
     }
 
