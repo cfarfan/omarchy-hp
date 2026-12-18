@@ -65,16 +65,31 @@ flowchart LR
 ### Quick Install
 
 ```bash
+omarchy plugin add https://github.com/cfarfan/omarchy-hp.git --enable
+~/.config/omarchy/plugins/cfarfan.hp/install.sh
+```
+
+The first command clones this repo as an Omarchy plugin and puts the widget on your bar. The widget
+shows as offline until the second command builds and starts the daemon behind it.
+
+> **Note:** Run `install.sh` as your regular user (do **not** prefix with `sudo`). It prompts for `sudo` internally only to install [tmpfiles/omarchy-hp.conf](tmpfiles/omarchy-hp.conf).
+
+### Install from a clone
+
+For development, or to keep the source somewhere else:
+
+```bash
 git clone https://github.com/cfarfan/omarchy-hp.git
 cd omarchy-hp
 ./install.sh
 ```
 
-> **Note:** Run `./install.sh` as your regular user (do **not** prefix with `sudo`). It prompts for `sudo` internally only to install [tmpfiles/omarchy-hp.conf](tmpfiles/omarchy-hp.conf).
+Here the installer copies the widget (`manifest.json`, `BarWidget.qml`, `i18n/`) into
+`~/.config/omarchy/plugins/cfarfan.hp`, replacing what is there, so make plugin changes in the clone.
 
-What `./install.sh` does:
+What `install.sh` does:
 1. Compiles `omarchy-hp` in release mode and installs it to `~/.local/bin/omarchy-hp` (plus `omarchy-hp-prompt`).
-2. Copies the Omarchy bar plugin to `~/.config/omarchy/plugins/cfarfan.hp`, validates it, and places it in the right section of your bar.
+2. From a clone, copies the Omarchy bar plugin to `~/.config/omarchy/plugins/cfarfan.hp`; either way validates it and places it in the right section of your bar.
 3. Installs [omarchy-hp.conf](tmpfiles/omarchy-hp.conf) for non-root `wheel` sysfs control.
 4. Adds Hyprland shortcuts in `~/.config/hypr/bindings.lua` (`SUPER + ALT + H` popup, `SUPER + ALT + P` cycle thermal profile, `SUPER + ALT + F` toggle fan max). Skip with `--skip-keybinds`.
 5. Installs `omarchy-hp.service` and (re)starts it, so a running daemon picks up the new binary.
@@ -82,14 +97,15 @@ What `./install.sh` does:
 ### Updating
 
 ```bash
-cd omarchy-hp
-git pull --ff-only
-./install.sh --skip-tmpfiles --skip-keybinds
+omarchy plugin update cfarfan.hp
+~/.config/omarchy/plugins/cfarfan.hp/install.sh --skip-tmpfiles --skip-keybinds
 ```
 
-The installer rebuilds the binary, replaces the bar plugin, and restarts the daemon. The two `--skip-*` flags avoid the `sudo` prompt and a fresh `bindings.lua` backup on every update; drop them when a release changes [tmpfiles/omarchy-hp.conf](tmpfiles/omarchy-hp.conf) or the keybindings.
+The first command pulls the new version; the second rebuilds the daemon and restarts it. From a
+clone, `git pull --ff-only` and run `./install.sh` again instead. If the widget still looks like the
+old version afterwards, run `omarchy-restart-shell`.
 
-> **Note:** `~/.config/omarchy/plugins/cfarfan.hp` is wiped and recopied from the repo on every install, so make any plugin changes in the repo, not in the installed copy.
+The two `--skip-*` flags avoid the `sudo` prompt and a fresh `bindings.lua` backup on every update; drop them when a release changes [tmpfiles/omarchy-hp.conf](tmpfiles/omarchy-hp.conf) or the keybindings.
 
 ---
 
