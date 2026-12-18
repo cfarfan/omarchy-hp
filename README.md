@@ -77,7 +77,19 @@ What `./install.sh` does:
 2. Copies the Omarchy bar plugin to `~/.config/omarchy/plugins/cfarfan.hp`, validates it, and places it in the right section of your bar.
 3. Installs [omarchy-hp.conf](tmpfiles/omarchy-hp.conf) for non-root `wheel` sysfs control.
 4. Adds Hyprland shortcuts in `~/.config/hypr/bindings.lua` (`SUPER + ALT + H` popup, `SUPER + ALT + P` cycle thermal profile, `SUPER + ALT + F` toggle fan max). Skip with `--skip-keybinds`.
-5. Installs and starts `omarchy-hp.service`.
+5. Installs `omarchy-hp.service` and (re)starts it, so a running daemon picks up the new binary.
+
+### Updating
+
+```bash
+cd omarchy-hp
+git pull --ff-only
+./install.sh --skip-tmpfiles --skip-keybinds
+```
+
+The installer rebuilds the binary, replaces the bar plugin, and restarts the daemon. The two `--skip-*` flags avoid the `sudo` prompt and a fresh `bindings.lua` backup on every update; drop them when a release changes [tmpfiles/omarchy-hp.conf](tmpfiles/omarchy-hp.conf) or the keybindings.
+
+> **Note:** `~/.config/omarchy/plugins/cfarfan.hp` is wiped and recopied from the repo on every install, so make any plugin changes in the repo, not in the installed copy.
 
 ---
 
